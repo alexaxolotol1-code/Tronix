@@ -1,0 +1,1 @@
+import {read,write} from '../../core/storage.js';export const projects=read('projects',[]);export function create(name,type){const p={id:crypto.randomUUID(),name,type,gui:'',scriptNotes:'',assets:'',blocks:0,sprint:true};projects.push(p);save();return p}export function save(){return write('projects',projects)}
