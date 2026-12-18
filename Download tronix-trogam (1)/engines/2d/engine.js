@@ -1,0 +1,1 @@
+export function draw(ctx,t){ctx.fillStyle='#8bcaf1';ctx.fillRect(0,0,960,540);ctx.fillStyle='#4d9a6c';ctx.fillRect(0,420,960,120);ctx.fillStyle='#f9c66a';ctx.fillRect(180+Math.sin(t/300)*70,360,42,60)}
