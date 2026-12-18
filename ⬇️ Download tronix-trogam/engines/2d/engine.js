@@ -1,0 +1,1 @@
+export function draw2d(ctx,t){ctx.fillStyle='#89d7ff';ctx.fillRect(0,0,760,390);ctx.fillStyle='#4a9a62';ctx.fillRect(0,310,760,80);for(let i=0;i<6;i++){ctx.fillStyle='#806d67';ctx.fillRect(i*145+45,270-(i%3)*50,100,16)}ctx.fillStyle='#ffcf65';ctx.fillRect(90+Math.sin(t/500)*45,274,25,35)}

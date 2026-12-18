@@ -1,0 +1,1 @@
+export const cards={reverse:['Upside-down camera','Reverse gravity','Inverted controls'],character:['Tiny avatar','Hide accessories'],power:['Extreme speed','Extreme jump','Reduced speed','Reduced jump']};export const high={minor:10,moderate:20,major:30,severe:40,extreme:50};export const banOptions={extreme:['Permanent game ban','Temporary game ban (1 day to 4 weeks)']};
