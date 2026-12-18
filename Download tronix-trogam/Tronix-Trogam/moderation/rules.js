@@ -1,3 +1,0 @@
-// Proposals only. Production penalties require verified server evidence and review.
-export const severity={minor:{options:3,minutes:10,scope:'game'},moderate:{options:3,minutes:60,scope:'game'},major:{options:2,minutes:1440,scope:'multiple-games'},severe:{options:2,minutes:10080,scope:'game'},extreme:{options:2,minutes:40320,scope:'game'}};
-export function reviewOptions(level){const r=severity[level];if(!r)throw Error('Unknown severity');return level==='extreme'?[{id:'permanent-game-ban',duration:null},{id:'temporary-game-ban',minMinutes:1440,maxMinutes:40320}]:[{id:'review',duration:r.minutes,scope:r.scope,options:r.options}]}
