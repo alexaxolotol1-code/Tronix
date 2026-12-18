@@ -1,1 +1,0 @@
-import {load,save} from '../core/storage.js';export function snapshot(project){let h=load('history',[]);h.unshift({at:new Date().toISOString(),project:structuredClone(project)});save('history',h.slice(0,30))}export const history=()=>load('history',[]);

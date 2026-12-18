@@ -1,1 +1,0 @@
-export function draw25d(ctx,t){ctx.fillStyle='#91b6e0';ctx.fillRect(0,0,760,390);for(let z=0;z<3;z++){ctx.fillStyle=['#6d8ab6','#486b91','#244f6d'][z];for(let i=0;i<10;i++){let h=45+(i*41+z*37)%120;ctx.fillRect(i*95-z*22-(t/(70+z*70))%95,310-h,65,h)}}ctx.fillStyle='#4d8769';ctx.fillRect(0,312,760,78)}

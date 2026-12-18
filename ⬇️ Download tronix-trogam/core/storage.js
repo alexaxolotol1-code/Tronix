@@ -1,1 +1,0 @@
-export const load=(k,f)=>{try{return JSON.parse(localStorage.getItem('tt:'+k))??f}catch{return f}};export const save=(k,v)=>localStorage.setItem('tt:'+k,JSON.stringify(v));
