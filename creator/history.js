@@ -1,0 +1,1 @@
+import {get,put} from '../core/storage.js';export const versions=()=>get('versions',[]);export function saveVersion(project){put('versions',[{at:new Date().toISOString(),project:structuredClone(project)},...versions()].slice(0,30))}
