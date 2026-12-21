@@ -1,0 +1,1 @@
+export function draw(ctx,t){ctx.fillStyle='#a1bde1';ctx.fillRect(0,0,960,540);for(let i=0;i<13;i++){ctx.fillStyle=i%2?'#5b7d9d':'#3c6288';ctx.fillRect(i*80-(t/50)%80,220+(i%3)*30,60,260)}ctx.fillStyle='#418c69';ctx.fillRect(0,440,960,100)}
