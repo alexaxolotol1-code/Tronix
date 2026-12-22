@@ -1,0 +1,1 @@
+export function render2d(c,t){const x=c.getContext('2d');x.fillStyle='#93c7ec';x.fillRect(0,0,c.width,c.height);x.fillStyle='#58a36e';x.fillRect(0,c.height-100,c.width,100);x.fillStyle='#f9bd58';x.fillRect(150+Math.sin(t/500)*40,c.height-160,40,60)}

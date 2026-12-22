@@ -1,0 +1,1 @@
+export function render25d(c,t){const x=c.getContext('2d');x.fillStyle='#8daed4';x.fillRect(0,0,c.width,c.height);for(let i=0;i<12;i++){x.fillStyle=i%2?'#5b7d9d':'#3c6288';x.fillRect(i*100-(t/60)%100,190+(i%3)*30,80,320)}x.fillStyle='#438c70';x.fillRect(0,c.height-90,c.width,90)}

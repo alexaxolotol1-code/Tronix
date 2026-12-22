@@ -1,0 +1,1 @@
+export const games=[{id:'sprint',name:'Blockscape Sprint',creator:'Trogam Creators',mode:'3d',icon:'🏃'},{id:'skyline',name:'Skyline Steps',creator:'Trogam Creators',mode:'2d',icon:'🏙️'},{id:'crystal',name:'Crystal Trail',creator:'Trogam Creators',mode:'2.5d',icon:'💎'},{id:'builder',name:'Builder Valley',creator:'Trogam Creators',mode:'3d',icon:'🧱'}];

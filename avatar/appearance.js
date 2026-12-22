@@ -1,0 +1,1 @@
+import {get,put} from '../core/storage.js';export let appearance=get('appearance',{body:'classic',skin:'#e7b489',shirt:'#3d85b6',pants:'#343d4e'});export function change(k,v){appearance={...appearance,[k]:v};put('appearance',appearance)}
