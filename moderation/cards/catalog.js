@@ -1,1 +1,0 @@
-export const curseSections={reverse:['Reverse gravity','Inverted controls','Upside-down camera'],character:['Tiny','Hide accessories'],power:['Extreme speed','Extreme jump','Reduced speed','Reduced jump']};export const severity={minor:10,moderate:20,major:30,severe:40,extreme:50};
