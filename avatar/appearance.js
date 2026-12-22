@@ -1,1 +1,0 @@
-import {get,put} from '../core/storage.js';export let appearance=get('avatar',{body:'block',skin:'#e6b58d',top:'#28a6cf',bottom:'#435c9e'});export function setAppearance(k,v){appearance={...appearance,[k]:v};put('avatar',appearance)}
