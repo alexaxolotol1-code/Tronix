@@ -1,0 +1,1 @@
+export const get=(k,d)=>{try{return JSON.parse(localStorage.getItem('tt:'+k))??d}catch{return d}};export const put=(k,v)=>localStorage.setItem('tt:'+k,JSON.stringify(v));
