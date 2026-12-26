@@ -1,1 +1,262 @@
-export async function launch(canvas){const T=await import('https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js');if(!canvas.isConnected)return()=>{};const renderer=new T.WebGLRenderer({canvas,antialias:false});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.3));const scene=new T.Scene();scene.background=new T.Color(0x91c9ed);const camera=new T.PerspectiveCamera(70,1,.1,110);scene.add(new T.HemisphereLight(0xffffff,0x506079,2));const geo=new T.BoxGeometry(1,1,1),ground=new T.MeshLambertMaterial({color:0x6ca871}),stone=new T.MeshLambertMaterial({color:0xb6c4d2}),skin=new T.MeshLambertMaterial({color:0xe6b38b}),top=new T.MeshLambertMaterial({color:0x2c8fbc}),pants=new T.MeshLambertMaterial({color:0x414c63});let solids=[];function box(parent,x,y,z,w,h,d,m,solid=false){let o=new T.Mesh(geo,m);o.position.set(x,y,z);o.scale.set(w,h,d);parent.add(o);if(solid)solids.push({x,y,z,w,h,d})}box(scene,0,-.5,0,90,1,90,ground,true);[[0,1.2,-7,4,.5,4],[5,2.4,-12,4,.5,4],[-2,3.5,-18,4,.5,4]].forEach(p=>box(scene,...p,stone,true));let rig=new T.Group();scene.add(rig);box(rig,0,2.75,0,.8,.75,.75,skin);box(rig,0,1.85,0,.85,1.05,.5,top);let limbs=[];for(let side of [-1,1]){let a=new T.Group();a.position.set(side*.58,2.25,0);rig.add(a);box(a,0,-.45,0,.3,.9,.34,skin);limbs.push(a);let l=new T.Group();l.position.set(side*.24,1.3,0);rig.add(l);box(l,0,-.55,0,.36,1.05,.4,pants);limbs.push(l)}let pos=new T.Vector3(0,0,5),vy=0,grounded=true,yaw=0,pitch=.3,zoom=7,keys=new Set(),drag=false,lx=0,ly=0,alive=true,raf,last=performance.now();const kd=e=>{keys.add(e.code);if(e.code==='Space')e.preventDefault();if(e.code==='ShiftLeft'&&!e.repeat){if(document.pointerLockElement===canvas)document.exitPointerLock();else canvas.requestPointerLock?.().catch(()=>{})}},ku=e=>keys.delete(e.code),blur=()=>keys.clear(),down=e=>{drag=true;lx=e.clientX;ly=e.clientY},up=()=>drag=false,move=e=>{if(document.pointerLockElement===canvas){yaw-=e.movementX*.003;pitch=Math.max(-.2,Math.min(1.1,pitch+e.movementY*.003))}else if(drag){yaw-=(e.clientX-lx)*.005;pitch=Math.max(-.2,Math.min(1.1,pitch+(e.clientY-ly)*.004));lx=e.clientX;ly=e.clientY}},wheel=e=>{e.preventDefault();zoom=Math.max(1,Math.min(14,zoom+Math.sign(e.deltaY)))};window.addEventListener('keydown',kd);window.addEventListener('keyup',ku);window.addEventListener('blur',blur);canvas.addEventListener('pointerdown',down);window.addEventListener('pointerup',up);window.addEventListener('pointermove',move);canvas.addEventListener('wheel',wheel,{passive:false});function resize(){let w=canvas.clientWidth||1000,h=canvas.clientHeight||600;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}const observer=new ResizeObserver(resize);observer.observe(canvas);resize();function frame(now){if(!alive)return;let dt=Math.min(.04,(now-last)/1000);last=now;let f=Number(keys.has('KeyW'))-Number(keys.has('KeyS')),s=Number(keys.has('KeyD'))-Number(keys.has('KeyA')),len=Math.hypot(f,s)||1,speed=keys.has('ControlLeft')?8:5;pos.x+=(Math.sin(yaw)*f+Math.cos(yaw)*s)*speed*dt/len;pos.z+=(-Math.cos(yaw)*f+Math.sin(yaw)*s)*speed*dt/len;if(grounded&&keys.has('Space')){vy=8;grounded=false}let old=pos.y;vy-=20*dt;pos.y+=vy*dt;grounded=false;for(let b of solids){let topY=b.y+b.h/2;if(vy<=0&&Math.abs(pos.x-b.x)<b.w/2+.3&&Math.abs(pos.z-b.z)<b.d/2+.3&&old>=topY-.1&&pos.y<=topY){pos.y=topY;vy=0;grounded=true}}if(pos.y< -12){pos.set(0,0,5);vy=0}rig.position.copy(pos);rig.rotation.y=yaw;let swing=(f||s)?Math.sin(now*.013)*.45:0;limbs[0].rotation.x=swing;limbs[1].rotation.x=-swing;limbs[2].rotation.x=-swing;limbs[3].rotation.x=swing;let target=new T.Vector3(pos.x,pos.y+2,pos.z);camera.position.set(target.x+Math.sin(yaw)*zoom*Math.cos(pitch),target.y+Math.sin(pitch)*zoom+1,target.z+Math.cos(yaw)*zoom*Math.cos(pitch));camera.lookAt(target);renderer.render(scene,camera);raf=requestAnimationFrame(frame)}raf=requestAnimationFrame(frame);return()=>{alive=false;cancelAnimationFrame(raf);observer.disconnect();window.removeEventListener('keydown',kd);window.removeEventListener('keyup',ku);window.removeEventListener('blur',blur);canvas.removeEventListener('pointerdown',down);window.removeEventListener('pointerup',up);window.removeEventListener('pointermove',move);canvas.removeEventListener('wheel',wheel);if(document.pointerLockElement===canvas)document.exitPointerLock();geo.dispose();[ground,stone,skin,top,pants].forEach(m=>m.dispose());renderer.dispose()}}
+export async function launch(canvas, controls = {}) {
+  const T = await import('https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js');
+  if (!canvas.isConnected) return () => {};
+
+  const renderer = new T.WebGLRenderer({ canvas, antialias: false });
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.3));
+  const scene = new T.Scene();
+  scene.background = new T.Color(0x91c9ed);
+  const camera = new T.PerspectiveCamera(70, 1, 0.1, 140);
+  scene.add(new T.HemisphereLight(0xffffff, 0x506079, 2));
+  const sunlight = new T.DirectionalLight(0xffffff, 1.5);
+  sunlight.position.set(-8, 18, 10);
+  scene.add(sunlight);
+
+  const geometry = new T.BoxGeometry(1, 1, 1);
+  const materials = {
+    ground: new T.MeshLambertMaterial({ color: 0x6ca871 }),
+    stone: new T.MeshLambertMaterial({ color: 0xb6c4d2 }),
+    plaza: new T.MeshLambertMaterial({ color: 0x718da3 }),
+    trim: new T.MeshLambertMaterial({ color: 0x55c5ca }),
+    skin: new T.MeshLambertMaterial({ color: 0xe6b38b }),
+    top: new T.MeshLambertMaterial({ color: 0x2c8fbc }),
+    pants: new T.MeshLambertMaterial({ color: 0x414c63 })
+  };
+  const solids = [];
+  function box(parent, x, y, z, w, h, d, material, solid = false) {
+    const mesh = new T.Mesh(geometry, material);
+    mesh.position.set(x, y, z);
+    mesh.scale.set(w, h, d);
+    parent.add(mesh);
+    if (solid) solids.push({ x, y, z, w, h, d });
+    return mesh;
+  }
+
+  box(scene, 0, -0.5, 0, 90, 1, 90, materials.ground, true);
+  box(scene, 0, 0.12, 5, 14, 0.24, 12, materials.plaza, true);
+  box(scene, 0, 0.255, 5, 10, 0.03, 8, materials.trim);
+  for (const side of [-1, 1]) {
+    box(scene, side * 6, 2.2, 5, 0.65, 4.1, 0.65, materials.stone, true);
+    box(scene, side * 6, 4.3, 5, 0.85, 0.22, 0.85, materials.trim);
+  }
+  box(scene, 0, 4.15, 5, 12.65, 0.65, 0.65, materials.stone, true);
+  [[0, 1.2, -7, 4, 0.5, 4], [5, 2.4, -12, 4, 0.5, 4], [-2, 3.5, -18, 4, 0.5, 4]]
+    .forEach(platform => box(scene, ...platform, materials.stone, true));
+
+  const rig = new T.Group();
+  scene.add(rig);
+  box(rig, 0, 2.75, 0, 0.8, 0.75, 0.75, materials.skin);
+  box(rig, 0, 1.85, 0, 0.85, 1.05, 0.5, materials.top);
+  const limbs = [];
+  for (const side of [-1, 1]) {
+    const arm = new T.Group();
+    arm.position.set(side * 0.58, 2.25, 0);
+    rig.add(arm);
+    box(arm, 0, -0.45, 0, 0.3, 0.9, 0.34, materials.skin);
+    limbs.push(arm);
+
+    const leg = new T.Group();
+    leg.position.set(side * 0.24, 1.075, 0);
+    rig.add(leg);
+    box(leg, 0, -0.55, 0, 0.36, 1.05, 0.4, materials.pants);
+    limbs.push(leg);
+  }
+
+  const player = { x: 0, y: 0.24, z: 7 };
+  const playerHalfWidth = 0.38;
+  const playerHalfDepth = 0.34;
+  const playerHeight = 2.8;
+  let velocityY = 0;
+  let grounded = false;
+  let jumpPressed = false;
+  let yaw = 0;
+  let pitch = 0.3;
+  let zoom = 8;
+  const keys = new Set();
+  let dragging = false;
+  let lastPointerX = 0;
+  let lastPointerY = 0;
+  let alive = true;
+  let frameId;
+  let lastFrame = performance.now();
+
+  function togglePointerLock() {
+    if (document.pointerLockElement === canvas) {
+      document.exitPointerLock();
+      return;
+    }
+    const result = canvas.requestPointerLock?.();
+    result?.catch(error => console.warn('Pointer lock request failed:', error));
+  }
+
+  const keyDown = event => {
+    if (event.code === 'ControlLeft' || event.code === 'ControlRight') {
+      event.preventDefault();
+      if (!event.repeat) togglePointerLock();
+      return;
+    }
+    if (!event.repeat && event.code === 'Space') jumpPressed = true;
+    keys.add(event.code);
+    if (event.code === 'Space') event.preventDefault();
+  };
+  const keyUp = event => keys.delete(event.code);
+  const clearKeys = () => keys.clear();
+  const pointerDown = event => {
+    if (event.button !== 0 || document.pointerLockElement === canvas) return;
+    dragging = true;
+    lastPointerX = event.clientX;
+    lastPointerY = event.clientY;
+  };
+  const pointerUp = () => { dragging = false; };
+  const pointerMove = event => {
+    const sensitivity = Math.max(1, Math.min(10, Number(controls.getMouseSensitivity?.()) || 5)) * 0.0006;
+    if (document.pointerLockElement === canvas) {
+      yaw -= event.movementX * sensitivity;
+      pitch = Math.max(-0.2, Math.min(1.1, pitch + event.movementY * sensitivity));
+    } else if (dragging) {
+      yaw -= (event.clientX - lastPointerX) * sensitivity;
+      pitch = Math.max(-0.2, Math.min(1.1, pitch + (event.clientY - lastPointerY) * sensitivity));
+      lastPointerX = event.clientX;
+      lastPointerY = event.clientY;
+    }
+  };
+  const wheel = event => {
+    event.preventDefault();
+    zoom = Math.max(3, Math.min(14, zoom + Math.sign(event.deltaY)));
+  };
+
+  window.addEventListener('keydown', keyDown);
+  window.addEventListener('keyup', keyUp);
+  window.addEventListener('blur', clearKeys);
+  canvas.addEventListener('pointerdown', pointerDown);
+  window.addEventListener('pointerup', pointerUp);
+  window.addEventListener('pointermove', pointerMove);
+  canvas.addEventListener('wheel', wheel, { passive: false });
+
+  function resize() {
+    const width = canvas.clientWidth || 1000;
+    const height = canvas.clientHeight || 600;
+    renderer.setSize(width, height, false);
+    camera.aspect = width / height;
+    camera.updateProjectionMatrix();
+  }
+  const observer = new ResizeObserver(resize);
+  observer.observe(canvas);
+  resize();
+
+  function overlapsPlayerHorizontally(solid) {
+    return Math.abs(player.x - solid.x) < playerHalfWidth + solid.w / 2
+      && Math.abs(player.z - solid.z) < playerHalfDepth + solid.d / 2;
+  }
+
+  function moveHorizontal(axis, distance) {
+    if (!distance) return;
+    player[axis] += distance;
+    for (const solid of solids) {
+      const bottom = solid.y - solid.h / 2;
+      const top = solid.y + solid.h / 2;
+      if (player.y >= top - 0.001 || player.y + playerHeight <= bottom + 0.001) continue;
+      const half = axis === 'x' ? playerHalfWidth : playerHalfDepth;
+      const otherAxis = axis === 'x' ? 'z' : 'x';
+      const otherHalf = axis === 'x' ? playerHalfDepth : playerHalfWidth;
+      const otherSize = axis === 'x' ? solid.d : solid.w;
+      if (Math.abs(player[otherAxis] - solid[otherAxis]) >= otherHalf + otherSize / 2) continue;
+      const face = solid[axis] + (distance > 0 ? -1 : 1) * (solid[axis === 'x' ? 'w' : 'd'] / 2 + half);
+      if ((distance > 0 && player[axis] > face) || (distance < 0 && player[axis] < face)) {
+        player[axis] = face;
+      }
+    }
+  }
+
+  function moveVertically(distance) {
+    const previousY = player.y;
+    player.y += distance;
+    grounded = false;
+    for (const solid of solids) {
+      if (!overlapsPlayerHorizontally(solid)) continue;
+      const bottom = solid.y - solid.h / 2;
+      const top = solid.y + solid.h / 2;
+      if (velocityY <= 0 && previousY >= top - 0.001 && player.y <= top) {
+        player.y = top;
+        velocityY = 0;
+        grounded = true;
+      } else if (velocityY > 0 && previousY + playerHeight <= bottom + 0.001
+          && player.y + playerHeight >= bottom) {
+        player.y = bottom - playerHeight;
+        velocityY = 0;
+      }
+    }
+  }
+
+  function movementInput() {
+    const arrows = controls.getMovementPreset?.() === 'arrows';
+    const forward = arrows ? 'ArrowUp' : 'KeyW';
+    const backward = arrows ? 'ArrowDown' : 'KeyS';
+    const left = arrows ? 'ArrowLeft' : 'KeyA';
+    const right = arrows ? 'ArrowRight' : 'KeyD';
+    return {
+      forward: Number(keys.has(forward)) - Number(keys.has(backward)),
+      strafe: Number(keys.has(right)) - Number(keys.has(left))
+    };
+  }
+
+  function frame(now) {
+    if (!alive) return;
+    const deltaTime = Math.min(0.04, (now - lastFrame) / 1000);
+    lastFrame = now;
+    const { forward, strafe } = movementInput();
+    const length = Math.hypot(forward, strafe) || 1;
+    const speed = 5;
+    moveHorizontal('x', (Math.sin(yaw) * forward + Math.cos(yaw) * strafe) * speed * deltaTime / length);
+    moveHorizontal('z', (-Math.cos(yaw) * forward + Math.sin(yaw) * strafe) * speed * deltaTime / length);
+
+    if (jumpPressed && grounded) {
+      velocityY = 8;
+      grounded = false;
+    }
+    jumpPressed = false;
+    velocityY -= 20 * deltaTime;
+    moveVertically(velocityY * deltaTime);
+    if (player.y < -20) {
+      player.x = 0;
+      player.y = 0.24;
+      player.z = 7;
+      velocityY = 0;
+    }
+
+    rig.position.set(player.x, player.y, player.z);
+    rig.rotation.y = yaw;
+    const swing = forward || strafe ? Math.sin(now * 0.013) * 0.45 : 0;
+    limbs[0].rotation.x = swing;
+    limbs[1].rotation.x = -swing;
+    limbs[2].rotation.x = -swing;
+    limbs[3].rotation.x = swing;
+    const target = new T.Vector3(player.x, player.y + 1.6, player.z);
+    camera.position.set(
+      target.x + Math.sin(yaw) * zoom * Math.cos(pitch),
+      target.y + Math.sin(pitch) * zoom + 0.5,
+      target.z + Math.cos(yaw) * zoom * Math.cos(pitch)
+    );
+    camera.lookAt(target);
+    renderer.render(scene, camera);
+    frameId = requestAnimationFrame(frame);
+  }
+  frameId = requestAnimationFrame(frame);
+
+  return () => {
+    alive = false;
+    cancelAnimationFrame(frameId);
+    observer.disconnect();
+    window.removeEventListener('keydown', keyDown);
+    window.removeEventListener('keyup', keyUp);
+    window.removeEventListener('blur', clearKeys);
+    canvas.removeEventListener('pointerdown', pointerDown);
+    window.removeEventListener('pointerup', pointerUp);
+    window.removeEventListener('pointermove', pointerMove);
+    canvas.removeEventListener('wheel', wheel);
+    if (document.pointerLockElement === canvas) document.exitPointerLock();
+    geometry.dispose();
+    Object.values(materials).forEach(material => material.dispose());
+    renderer.dispose();
+  };
+}
