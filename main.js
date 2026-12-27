@@ -4,6 +4,8 @@ import {permissions} from './moderation/aether-guard.js';
 import {games} from './games/catalog.js';
 import {start as start2d} from './games/2d/engine.js';
 import {launch} from './engines/3d/engine.js';
+import {createRadio} from './engines/3d/radio.js';
+import {mountTronixDev} from './creator/tronix-dev.js';
 
 const app = document.getElementById('app');
 let identity = null;
@@ -14,15 +16,32 @@ let current = null;
 let dev = false;
 let menu = false;
 let quick = false;
+let stopRadio = null;
+let lampOn = get('lobbyLampOn', true) !== false;
 let movementPreset = get('movementPreset', 'wasd') === 'arrows' ? 'arrows' : 'wasd';
 let mouseSensitivity = Math.max(1, Math.min(10, Number(get('mouseSensitivity', 5)) || 5));
-const nav = ['Trogam', 'Play', 'Tronix Builder', 'Tronix Build Lite', 'Appearance', 'Marketplace', 'Friends', 'Lab', 'Currency', 'Aether Guard'];
+const nav = ['Trogam', 'Play', 'Tronix Dev', 'Tronix Builder', 'Tronix Build Lite', 'Appearance', 'Marketplace', 'Friends', 'Lab', 'Currency', 'Aether Guard'];
 
-function authPage() {
-  app.innerHTML = `<div class="auth-bg"><section class="auth-card"><h1>✦ tronix-trogam</h1><p class="muted">Sign in, create an account, or play as a guest.</p><div style="display:flex;gap:8px"><button id="signin" class="primary">Sign In</button><button id="signup">Create Account</button></div><form id="form"><label>Email<input type="email" id="email" required autocomplete="email" placeholder="you@example.com"></label><label>Password<input type="password" id="password" required minlength="6" autocomplete="current-password" placeholder="Password"></label><button type="submit" class="primary" id="submit">Sign In</button></form><button id="forgot">Forgot Password?</button><button id="guest">👤 Play as Guest</button><button id="trogam">🎮 Trogam</button><p class="muted" id="message" role="status"></p><p class="muted">🛡 Aether Guard · Account and chat safety preview</p></section></div>`;
-  let mode = 'signin';
+function welcomePage() {
+  app.classList.remove('platform-shell');
+  app.innerHTML = `<div class="welcome-bg"><section class="welcome-card"><h1>✦ tronix</h1><p>Play, build, and make it yours.</p><button id="welcome-signin" class="primary">Log in</button><button id="welcome-signup">Sign up</button><button id="welcome-tronix">Tronix · Sign in required</button><button id="welcome-trogam">Trogam · Play as guest</button></section></div>`;
+  document.getElementById('welcome-signin').onclick = () => authPage('signin');
+  document.getElementById('welcome-signup').onclick = () => authPage('signup');
+  document.getElementById('welcome-tronix').onclick = () => authPage('signin');
+  document.getElementById('welcome-trogam').onclick = () => {
+    identity = {kind: 'guest'};
+    page = 'Trogam';
+    render();
+  };
+}
+
+function authPage(initialMode = 'signin') {
+  app.classList.remove('platform-shell');
+  app.innerHTML = `<div class="auth-bg"><section class="auth-card"><h1>✦ tronix-trogam</h1><p class="muted">Sign in or create an account to enter Tronix.</p><div style="display:flex;gap:8px"><button id="signin" class="primary">Sign In</button><button id="signup">Create Account</button></div><form id="form"><label>Email<input type="email" id="email" required autocomplete="email" placeholder="you@example.com"></label><label>Password<input type="password" id="password" required minlength="6" autocomplete="current-password" placeholder="Password"></label><button type="submit" class="primary" id="submit">Sign In</button></form><button id="forgot">Forgot Password?</button><button id="back-menu">← Main menu</button><p class="muted" id="message" role="status"></p><p class="muted">🛡 Aether Guard · Account and chat safety preview</p></section></div>`;
+  let mode = initialMode;
   const message = document.getElementById('message');
   const submit = document.getElementById('submit');
+  submit.textContent = mode === 'signup' ? 'Create Account' : 'Sign In';
   document.getElementById('signin').onclick = () => {
     mode = 'signin';
     submit.textContent = 'Sign In';
@@ -31,13 +50,10 @@ function authPage() {
     mode = 'signup';
     submit.textContent = 'Create Account';
   };
-  const playAsGuest = () => {
-    identity = {kind: 'guest'};
-    page = 'Trogam';
-    render();
+  document.getElementById('back-menu').onclick = () => {
+    identity = null;
+    welcomePage();
   };
-  document.getElementById('guest').onclick = playAsGuest;
-  document.getElementById('trogam').onclick = playAsGuest;
   document.getElementById('forgot').onclick = async () => {
     const email = document.getElementById('email').value.trim();
     if (!email) {
@@ -79,19 +95,26 @@ function authPage() {
 function render() {
   stop?.();
   stop = null;
+  stopRadio?.();
+  stopRadio = null;
   if (!identity) {
-    authPage();
+    welcomePage();
     return;
   }
-  app.innerHTML = `<header class="top"><strong>✦ tronix-trogam</strong><div class="spacer"></div><span class="muted">${identity.kind === 'guest' ? 'Guest' : identity.user?.email || 'Account'}</span><button id="logout">${identity.kind === 'guest' ? 'Exit Guest' : 'Sign Out'}</button></header><div class="layout"><aside class="${collapsed ? 'closed' : ''}"><button id="collapse">${collapsed ? '»' : '«'}</button>${nav.map(name => `<button data-page="${name}">◈ <span class="navlabel">${name}</span></button>`).join('')}</aside><main id="content"><h1>${page}</h1></main></div>`;
+  app.classList.add('platform-shell');
+  app.innerHTML = `<header class="top"><strong>✦ tronix-trogam</strong><div class="spacer"></div><button data-page="Currency">✧ Currency · Preview</button><span class="muted">${identity.kind === 'guest' ? 'Tronix (Guest)' : identity.user?.email || 'Tronix Account'}</span><button id="logout">${identity.kind === 'guest' ? 'Exit Guest' : 'Sign Out'}</button></header><div class="layout"><aside class="${collapsed ? 'closed' : ''}"><button id="collapse">${collapsed ? '»' : '«'}</button>${nav.map(name => `<button data-page="${name}">◈ <span class="navlabel">${name}</span></button>`).join('')}</aside><main id="content"><h1>${page}</h1></main></div>`;
   document.getElementById('collapse').onclick = () => {
     collapsed = !collapsed;
     render();
   };
   document.getElementById('logout').onclick = async () => {
     if (identity.kind !== 'guest') await signOut().catch(() => {});
+    stop?.();
+    stop = null;
+    stopRadio?.();
+    stopRadio = null;
     identity = null;
-    authPage();
+    welcomePage();
   };
   app.querySelectorAll('[data-page]').forEach(button => {
     button.onclick = () => {
@@ -102,11 +125,72 @@ function render() {
 
   const content = document.getElementById('content');
   const section = (heading, body) => `<section class="card"><h2>${heading}</h2>${body}</section>`;
-  if (page === 'Trogam' || page === 'Play') {
+  if (page === 'Trogam') {
+    content.innerHTML += section('Your room', `<div class="lobby-card"><div class="lobby-toolbar"><div><strong>${identity.kind === 'guest' ? 'Trogam Guest' : 'Tronix Home'}</strong><p class="muted">A cozy place to play, customize, and meet friends.</p></div><div class="lobby-actions"><button id="radio-toggle" aria-pressed="true">Radio · On</button><button id="lamp-toggle" aria-pressed="${lampOn}">Lamp · ${lampOn ? 'On' : 'Off'}</button>${identity.kind === 'guest' ? '<button id="star-unlock">✦ Sign up to unlock</button>' : '<button id="friend-list">♙ Friends</button><button id="room-computer">▣ Room computer</button>'}</div></div><div class="lobby-world"><canvas id="lobby-canvas" width="1280" height="720" aria-label="Interactive 3D room lobby"></canvas><div id="lobby-notice" class="lobby-notice" role="status"></div></div><p class="muted">Move with ${movementPreset === 'arrows' ? 'the arrow keys' : 'WASD'} · Space to jump · drag to look · Ctrl to lock the mouse.</p></div>`);
+    const canvas = document.getElementById('lobby-canvas');
+    const radio = createRadio();
+    let radioOn = false;
+    radio.start().then(started => {
+      radioOn = started;
+      const button = document.getElementById('radio-toggle');
+      if (button) {
+        button.textContent = `Radio · ${radioOn ? 'On' : 'Off'}`;
+        button.setAttribute('aria-pressed', String(radioOn));
+      }
+    }).catch(error => console.warn('Lobby radio could not start:', error));
+    stopRadio = () => radio.stop();
+    launch(canvas, {
+      environment: 'home',
+      getMovementPreset: () => movementPreset,
+      getMouseSensitivity: () => mouseSensitivity,
+      getLampOn: () => lampOn
+    }).then(cleanup => {
+      if (canvas.isConnected) stop = cleanup;
+      else cleanup();
+    }).catch(error => {
+      console.error(error);
+      document.getElementById('lobby-notice').textContent = '3D lobby loading failed. Check WebGL and internet.';
+    });
+    document.getElementById('radio-toggle').onclick = async event => {
+      if (radioOn) {
+        await radio.stop();
+        radioOn = false;
+      } else {
+        try {
+          radioOn = await radio.start();
+        } catch (error) {
+          console.error(error);
+        }
+      }
+      event.currentTarget.textContent = `Radio · ${radioOn ? 'On' : 'Off'}`;
+      event.currentTarget.setAttribute('aria-pressed', String(radioOn));
+    };
+    document.getElementById('lamp-toggle').onclick = event => {
+      lampOn = !lampOn;
+      put('lobbyLampOn', lampOn);
+      event.currentTarget.textContent = `Lamp · ${lampOn ? 'On' : 'Off'}`;
+      event.currentTarget.setAttribute('aria-pressed', String(lampOn));
+    };
+    document.getElementById('star-unlock')?.addEventListener('click', () => {
+      stop?.();
+      stop = null;
+      stopRadio?.();
+      stopRadio = null;
+      authPage('signup');
+    });
+    document.getElementById('friend-list')?.addEventListener('click', () => {
+      document.getElementById('lobby-notice').textContent = 'Friends will appear here when online multiplayer is connected.';
+    });
+    document.getElementById('room-computer')?.addEventListener('click', () => {
+      document.getElementById('lobby-notice').textContent = 'Room invites and blocking controls need the trusted multiplayer service.';
+    });
+  } else if (page === 'Play') {
     content.innerHTML += section('Play games', `<div class="grid">${games.map(game => `<div class="card"><h2>${game.icon} ${game.name}</h2><p class="muted">${game.mode} · By ${game.creator} · ★ 2.5 provisional</p><button data-game="${game.id}">▶ Play</button></div>`).join('')}</div>`);
     content.querySelectorAll('[data-game]').forEach(button => {
       button.onclick = () => join(games.find(game => game.id === button.dataset.game));
     });
+  } else if (page === 'Tronix Dev') {
+    mountTronixDev(content, identity, () => authPage('signup'));
   } else if (page === 'Tronix Builder' || page === 'Tronix Build Lite') {
     const allowed = permissions(identity.kind).create;
     content.innerHTML += section(page, allowed
@@ -220,6 +304,6 @@ session().then(({data}) => {
     identity = {kind: data.session.user.email_confirmed_at ? 'verified' : 'unverified', user: data.session.user};
     render();
   } else {
-    authPage();
+    welcomePage();
   }
-}).catch(() => authPage());
+}).catch(() => welcomePage());
